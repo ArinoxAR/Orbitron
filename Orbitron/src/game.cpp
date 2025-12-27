@@ -42,7 +42,7 @@ namespace Orbitron
         if (!IsSoundValid(m_enemy_explode))
             TraceLog(LOG_ERROR, "Explode sound failed to load");
 
-        m_player_hit = LoadSound("assets/soounds/m_player_hit");
+        m_player_hit = LoadSound("assets/sounds/explosionCrunch_004.ogg");
         if (!IsSoundValid(m_player_hit))
             TraceLog(LOG_ERROR, "Hit sound failed to load");
 
@@ -101,13 +101,15 @@ namespace Orbitron
         }
 
         // Spawn projectile
-        if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
+        if (IsMouseButtonDown(MOUSE_LEFT_BUTTON) && m_fire_timer <= 0.0f)
         {
             Vector2 spawn_pos = m_player.m_transform.m_position;
-            spawn_pos.y -= m_player.m_sprite.m_source.height * 0.5f; // front of spaceship
-            m_projectiles.emplace_back(m_projectile_tex, spawn_pos);
+            spawn_pos.y -= m_player.m_sprite.m_source.height * 0.5f;
 
+            m_projectiles.emplace_back(m_projectile_tex, spawn_pos);
             PlaySound(m_player_shoot);
+
+            m_fire_timer = FIRE_COOLDOWN;
         }
     }
 
@@ -116,6 +118,9 @@ namespace Orbitron
         //GameState
         if (m_state != GameState::Play)
             return;
+
+		//fire timer
+		m_fire_timer -= dt;
 
         //player
         m_player.update(m_input, dt);
@@ -160,9 +165,10 @@ namespace Orbitron
 
             for (auto& e : m_enemy_straight)
             {
-                if (e.m_alive && CheckCollisionRecs(pRect, e.get_bounds()))
+                if (e.m_alive && p.m_alive && CheckCollisionRecs(pRect, e.get_bounds()))
                 {
                     e.m_alive = false;
+					p.m_alive = false;
                     m_score += 100;
                     PlaySound(m_enemy_explode);
                 }
@@ -170,9 +176,10 @@ namespace Orbitron
 
             for (auto& e : m_enemy_zigzag)
             {
-                if (e.m_alive && CheckCollisionRecs(pRect, e.get_bounds()))
+                if (e.m_alive && p.m_alive && CheckCollisionRecs(pRect, e.get_bounds()))
                 {
                     e.m_alive = false;
+					p.m_alive = false;
                     m_score += 150;
                     PlaySound(m_enemy_explode);
                 }
@@ -187,14 +194,26 @@ namespace Orbitron
         };
 
         for (auto& e : m_enemy_straight)
-            if (CheckCollisionRecs(playerRect, e.get_bounds()))
-                e.m_alive = false, m_lives--;
-        PlaySound(m_player_hit);
+        {
+            if (e.m_alive && CheckCollisionRecs(playerRect, e.get_bounds()))
+            {
+                e.m_alive = false;
+                m_lives--;
+                PlaySound(m_player_hit);
+            }
+        }
+
 
         for (auto& e : m_enemy_zigzag)
-            if (CheckCollisionRecs(playerRect, e.get_bounds()))
-                e.m_alive = false, m_lives--;
-        PlaySound(m_player_hit);
+        {
+            if (e.m_alive && CheckCollisionRecs(playerRect, e.get_bounds()))
+            {
+                e.m_alive = false;
+                m_lives--;
+                PlaySound(m_player_hit);
+            }
+        }
+
 
 
         //  projectile 
@@ -204,7 +223,7 @@ namespace Orbitron
             std::remove_if(
                 m_projectiles.begin(),
                 m_projectiles.end(),
-                [&](const Projectile& p) { return p.is_offscreen((int)m_screen_size.x, (int)m_screen_size.y); }
+                [&](const Projectile& p) { return !p.m_alive || p.is_offscreen((int)m_screen_size.x, (int)m_screen_size.y); }
             ),
             m_projectiles.end());
 
@@ -234,11 +253,18 @@ namespace Orbitron
             m_enemy_zigzag.end()
         );
 
-        //  Loss
-        if (m_score >= SCORE_TO_WIN || m_lives <= 0)
+        // Win or Loss
+        if (m_score >= SCORE_TO_WIN)
         {
+            m_player_won = true;
             m_state = GameState::GameOver;
         }
+        else if (m_lives <= 0)
+        {
+            m_player_won = false;
+            m_state = GameState::GameOver;
+        }
+
 
     }
 
@@ -277,7 +303,14 @@ namespace Orbitron
         // Draw Game Over Screen
         if (m_state == GameState::GameOver)
         {
-            DrawText("GAME OVER", 520, 260, 40, RED);
+            if (m_player_won)
+            {
+				DrawText("YOU WIN!", 520, 260, 40, GREEN);
+            }
+            else
+            {
+				DrawText("GAME OVER", 520, 260, 40, RED);
+            }
             DrawText(TextFormat("Final Score: %d", m_score), 520, 310, 20, WHITE);
             DrawText("R - Restart", 520, 350, 20, GREEN);
             DrawText("ESC - Quit", 520, 380, 20, WHITE);

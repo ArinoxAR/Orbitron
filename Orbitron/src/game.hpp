@@ -58,5 +58,7 @@ namespace Orbitron
 
         float m_spawn_timer = 0.0f;
         float m_fire_timer = 0.0f;
+
+		bool m_player_won = false;
     };
 }

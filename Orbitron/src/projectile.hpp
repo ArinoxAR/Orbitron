@@ -13,6 +13,7 @@ namespace Orbitron
         Vector2 m_position;
         Vector2 m_direction{ 0, -1 }; // always up
         float m_rotation = -90.0f;   // facing up
+		bool m_alive = true;
 
         Projectile() = default;
         Projectile(Texture tex, Vector2 start);

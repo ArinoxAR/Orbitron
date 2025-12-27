@@ -6,6 +6,7 @@ int main()
 {
     InitWindow(1280, 720, "Orbitron");
     InitAudioDevice();
+	SetMasterVolume(1.0f);
     Orbitron::Game game;
 
     if (game.initialize())
