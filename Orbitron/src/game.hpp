@@ -11,6 +11,7 @@ enum class GameState
 {
     Menu,
     Play,
+	PlayerHit,
     GameOver
 };
 
@@ -38,6 +39,7 @@ namespace Orbitron
 
         Texture m_player_tex;
         Texture m_projectile_tex;
+        Texture m_enemy_projectile_tex;
         Texture m_background_tex;
         Texture m_enemy_straight_tex[2];
         Texture m_enemy_zigzag_tex[2];
@@ -58,6 +60,7 @@ namespace Orbitron
 
         float m_spawn_timer = 0.0f;
         float m_fire_timer = 0.0f;
+        float m_hit_timer = 0.0f;
 
 		bool m_player_won = false;
     };

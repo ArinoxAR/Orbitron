@@ -24,6 +24,7 @@ namespace Orbitron
 
         if (!utils::load_texture(m_player_tex, "assets/textures/playerShip2_green.png")) return false;
         if (!utils::load_texture(m_projectile_tex, "assets/textures/laserGreen05.png")) return false;
+        if (!utils::load_texture(m_enemy_projectile_tex, "assets/textures/laserRed01.png")) return false;
         if (!utils::load_texture(m_background_tex, "assets/textures/blue.png")) return false;
 
         // Enemy textures
@@ -80,6 +81,20 @@ namespace Orbitron
 
             return;
         }
+
+		//  Player Hit Screen
+        if (m_state == GameState::PlayerHit)
+        {
+            if (IsKeyPressed(KEY_F) && m_lives > 0)
+            {
+                m_projectiles.clear();
+                m_enemy_straight.clear();
+                m_enemy_zigzag.clear();
+                m_state = GameState::Play;
+            }
+
+        }
+
 
         //  Game Over Screen + Restart/Quit
         if (m_state == GameState::GameOver)
@@ -153,9 +168,26 @@ namespace Orbitron
             }
         }
 
+        //  projectile 
+        for (auto& p : m_projectiles) p.update(dt);
+
+        m_projectiles.erase(
+            std::remove_if(
+                m_projectiles.begin(),
+                m_projectiles.end(),
+                [&](const Projectile& p) { return !p.m_alive || p.is_offscreen((int)m_screen_size.x, (int)m_screen_size.y); }
+            ),
+            m_projectiles.end());
+
+        for (auto& e : m_enemy_straight) e.update(dt);
+        for (auto& e : m_enemy_zigzag) e.update(dt);
+
         // enemy-projectile collision
         for (auto& p : m_projectiles)
         {
+            if (!p.m_alive || p.m_owner != ProjectileOwner::Player)
+				continue;
+
             Rectangle pRect{
                 p.m_position.x - 5,
                 p.m_position.y - 5,
@@ -215,20 +247,80 @@ namespace Orbitron
         }
 
 
+		// enemy shooting
+        constexpr float ALIGN_TOLERANCE = 12.0f;
 
-        //  projectile 
-        for (auto& p : m_projectiles) p.update(dt);
+        for (auto& e : m_enemy_straight)
+        {
+            if (!e.m_alive) continue;
 
-        m_projectiles.erase(
-            std::remove_if(
-                m_projectiles.begin(),
-                m_projectiles.end(),
-                [&](const Projectile& p) { return !p.m_alive || p.is_offscreen((int)m_screen_size.x, (int)m_screen_size.y); }
-            ),
-            m_projectiles.end());
+            e.m_shoot_timer += dt;
 
-            for (auto& e : m_enemy_straight) e.update(dt);
-        for (auto& e : m_enemy_zigzag) e.update(dt);
+            if (fabs(e.m_position.x - m_player.m_transform.m_position.x) < ALIGN_TOLERANCE
+                && e.m_shoot_timer >= 1.0f)
+            {
+                e.m_shoot_timer = 0.0f;
+
+                m_projectiles.emplace_back(m_enemy_projectile_tex, e.m_position);
+                auto& p = m_projectiles.back();
+                p.m_direction = { 0, 1 };
+                p.m_rotation = 90.0f;
+                p.m_owner = ProjectileOwner::Enemy;
+            }
+        }
+
+        for (auto& e : m_enemy_zigzag)
+        {
+            if (!e.m_alive) continue;
+            e.m_shoot_timer += dt;
+            if (fabs(e.m_position.x - m_player.m_transform.m_position.x) < ALIGN_TOLERANCE
+                && e.m_shoot_timer >= 1.0f)
+            {
+                e.m_shoot_timer = 0.0f;
+                m_projectiles.emplace_back(m_enemy_projectile_tex, e.m_position);
+                auto& p = m_projectiles.back();
+                p.m_direction = { 0, 1 };
+                p.m_rotation = 90.0f;
+                p.m_owner = ProjectileOwner::Enemy;
+            }
+		}
+
+
+        
+		// enemy projectile - player collision
+        for (auto& p : m_projectiles)
+        {
+            if (!p.m_alive || p.m_owner != ProjectileOwner::Enemy)
+                continue;
+
+            Rectangle pRect{
+                p.m_position.x - 5,
+                p.m_position.y - 5,
+                10, 10
+            };
+
+            if (CheckCollisionRecs(pRect, playerRect))
+            {
+                p.m_alive = false;
+                m_lives--;
+
+                PlaySound(m_player_hit);
+
+                if (m_lives <= 0)
+                {
+                    m_player_won = false;
+                    m_state = GameState::GameOver;
+                }
+                else
+                {
+                    m_state = GameState::PlayerHit; //go to PlayerHit screen
+                    m_hit_timer = 0.0f;             //start hit delay
+                }
+
+                break;
+            }
+
+        }
 
         //  enemy dlt
         m_enemy_straight.erase(
@@ -252,6 +344,20 @@ namespace Orbitron
                 }),
             m_enemy_zigzag.end()
         );
+
+		// Player Hit Screen Logic
+        if (m_state == GameState::PlayerHit)
+        {
+            m_hit_timer += dt;
+
+            if (m_hit_timer >= 1.5f) // show hit screen for 1.5 seconds
+            {
+                m_state = GameState::Play;  // return to gameplay
+            }
+
+            return; // stop updating gameplay
+        }
+
 
         // Win or Loss
         if (m_score >= SCORE_TO_WIN)
@@ -296,9 +402,25 @@ namespace Orbitron
         for (auto& e : m_enemy_straight) e.draw();
         for (auto& e : m_enemy_zigzag) e.draw();
 
+		// Draw Text HUD
         DrawText(TextFormat("Score: %d", m_score), 20, 20, 20, WHITE);
-        DrawText(TextFormat("Lives: %d", m_lives), 20, 45, 20, RED);
-        DrawText(TextFormat("Score to Win: %d", SCORE_TO_WIN), 20, 70, 20, GREEN);
+        DrawText(TextFormat("Lives: %d", m_lives), 20, 45, 20, GREEN);
+        DrawText(TextFormat("Score to Win: %d", SCORE_TO_WIN), 20, 70, 20, BLUE);
+
+		// Draw Player Hit Screen
+        if (m_state == GameState::PlayerHit)
+        {
+            BeginDrawing();
+            ClearBackground(BLACK);
+
+            DrawText("YOU WERE HIT!", 460, 300, 40, RED);
+            DrawText("PRESS 'F' TO RESTART THE GAME", 520, 360, 24, BLUE);
+
+            EndDrawing();
+            return;
+        }
+
+
 
         // Draw Game Over Screen
         if (m_state == GameState::GameOver)

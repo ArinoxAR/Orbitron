@@ -15,6 +15,8 @@ namespace Orbitron
 
         EnemyStraight(Texture tex, Vector2 pos);
 
+		float m_shoot_timer = 0.0f;
+
         void update(float dt);
         void draw() const;
         Rectangle get_bounds() const;
@@ -31,6 +33,8 @@ namespace Orbitron
         bool m_alive = true;
 
         EnemyZigZag(Texture tex, Vector2 pos);
+
+		float m_shoot_timer = 0.0f;
 
         void update(float dt);
         void draw() const;
