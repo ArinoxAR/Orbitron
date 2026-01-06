@@ -25,7 +25,7 @@ namespace Orbitron
     void Sprite::set_texture(Texture texture) { m_texture = texture; }
     void Sprite::set_source(Rectangle src) { m_source = src; }
     void Sprite::set_origin(Vector2 origin) { m_origin = { m_source.width * origin.x, m_source.height * origin.y }; }
-    void Sprite::set_tint(Color tint) { m_tint = tint; }
+	void Sprite::set_tint(Color tint) { m_tint = tint; }
 
     void Sprite::draw(const Transform& transform) const
     {

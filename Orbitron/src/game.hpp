@@ -58,10 +58,17 @@ namespace Orbitron
         int m_score = 0;
         int m_lives = 3;
 
+		Vector2 m_camera_shake_offset = { 0,0 };
+		float m_camera_shake_timer = 0.0f;
+		float m_camera_shake_strength = 0.0f;
+
         float m_spawn_timer = 0.0f;
         float m_fire_timer = 0.0f;
         float m_hit_timer = 0.0f;
+		float m_hit_pause_timer = 0.0f;
+		float m_player_hit_flash = 0.0f;
 
+		bool m_hit_pause = false;
 		bool m_player_won = false;
     };
 }

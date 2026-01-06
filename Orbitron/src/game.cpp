@@ -134,7 +134,40 @@ namespace Orbitron
         if (m_state != GameState::Play)
             return;
 
-		//fire timer
+		// Hit Pause
+        if (m_hit_pause)
+        {
+            m_hit_pause_timer += dt;
+            if (m_hit_pause_timer >= 0.1f) // pause for 0.1 seconds
+            {
+                m_hit_pause = false;
+                m_hit_pause_timer = 0.0f;
+            }
+            else
+            {
+                return; // skip the rest of the update
+            }
+		}
+
+		// Camera Shake
+        if (m_camera_shake_timer > 0.0f)
+        {
+            m_camera_shake_timer -= dt;
+            m_camera_shake_offset.x = GetRandomValue(-100, 100) / 100.0f * m_camera_shake_strength;
+            m_camera_shake_offset.y = GetRandomValue(-100, 100) / 100.0f * m_camera_shake_strength;
+        }
+        else
+        {
+            m_camera_shake_offset = { 0,0 };
+        }
+
+		// Player Hit Flash
+        if (m_player_hit_flash > 0.0f)
+        {
+            m_player_hit_flash -= dt;
+        }
+
+        //fire timer
 		m_fire_timer -= dt;
 
         //player
@@ -203,6 +236,12 @@ namespace Orbitron
 					p.m_alive = false;
                     m_score += 100;
                     PlaySound(m_enemy_explode);
+
+					m_hit_pause = true;
+					m_hit_pause_timer = 0.0f;
+
+					m_camera_shake_timer = 0.15f;
+					m_camera_shake_strength = 4.0f;
                 }
             }
 
@@ -214,6 +253,12 @@ namespace Orbitron
 					p.m_alive = false;
                     m_score += 150;
                     PlaySound(m_enemy_explode);
+
+					m_hit_pause = true;
+					m_hit_pause_timer = 0.0f;
+
+					m_camera_shake_timer = 0.2f;
+					m_camera_shake_strength = 7.0f;
                 }
             }
         }
@@ -232,6 +277,7 @@ namespace Orbitron
                 e.m_alive = false;
                 m_lives--;
                 PlaySound(m_player_hit);
+				m_player_hit_flash = 0.5f;
             }
         }
 
@@ -243,6 +289,7 @@ namespace Orbitron
                 e.m_alive = false;
                 m_lives--;
                 PlaySound(m_player_hit);
+				m_player_hit_flash = 0.5f;
             }
         }
 
@@ -305,6 +352,7 @@ namespace Orbitron
                 m_lives--;
 
                 PlaySound(m_player_hit);
+				m_player_hit_flash = 0.5f;
 
                 if (m_lives <= 0)
                 {
@@ -379,6 +427,13 @@ namespace Orbitron
         BeginDrawing();
         ClearBackground(m_clear_color);
 
+        BeginMode2D(Camera2D{
+            .offset = m_camera_shake_offset,
+            .target = {0,0},
+            .rotation = 0.0f,
+            .zoom = 1.0f
+        });
+
         // Draw Menu Screen
         if (m_state == GameState::Menu)
         {
@@ -394,6 +449,27 @@ namespace Orbitron
 
         // Draw player
         m_player.draw();
+
+		// Player Hit Flash Effect
+        if (m_player_hit_flash > 0.0f)
+        {
+            float t = m_player_hit_flash / 0.5f;
+
+            t = t * t;
+
+            Color flashColor = {
+                255,
+                (unsigned char)(255 * (1.0f - t)),
+                (unsigned char)(255 * (1.0f - t)),
+                255
+            };
+
+            m_player.m_sprite.set_tint(flashColor);
+        }
+        else
+        {
+            m_player.m_sprite.set_tint(WHITE);
+        }
 
         // Draw projectiles
         for (auto& p : m_projectiles) p.draw();
@@ -438,7 +514,7 @@ namespace Orbitron
             DrawText("ESC - Quit", 520, 380, 20, WHITE);
         }
 
-
+		EndMode2D();
         EndDrawing();
     }
 }
