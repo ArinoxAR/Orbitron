@@ -427,13 +427,6 @@ namespace Orbitron
         BeginDrawing();
         ClearBackground(m_clear_color);
 
-        BeginMode2D(Camera2D{
-            .offset = m_camera_shake_offset,
-            .target = {0,0},
-            .rotation = 0.0f,
-            .zoom = 1.0f
-        });
-
         // Draw Menu Screen
         if (m_state == GameState::Menu)
         {
@@ -444,8 +437,53 @@ namespace Orbitron
             return;
         }
 
+        // Draw Player Hit Screen
+        if (m_state == GameState::PlayerHit)
+        {
+			ClearBackground(GRAY);
+
+            DrawText("YOU WERE HIT!", 460, 300, 40, RED);
+            DrawText("PRESS 'F' TO RESTART THE GAME", 520, 360, 24, BLUE);
+
+            EndDrawing();
+            return;
+        }
+
+        // Draw Game Over Screen
+        if (m_state == GameState::GameOver)
+        {
+			ClearBackground(GRAY);
+
+            if (m_player_won)
+            {
+                DrawText("YOU WIN!", 520, 260, 40, GREEN);
+            }
+            else
+            {
+                DrawText("GAME OVER", 520, 260, 40, RED);
+            }
+            DrawText(TextFormat("Final Score: %d", m_score), 520, 310, 20, WHITE);
+            DrawText("R - Restart", 520, 350, 20, GREEN);
+            DrawText("ESC - Quit", 520, 380, 20, WHITE);
+
+			EndDrawing();
+			return;
+        }
+
+		// Begin 2D camera mode
+        BeginMode2D(Camera2D{
+            .offset = m_camera_shake_offset,
+            .target = {0,0},
+            .rotation = 0.0f,
+            .zoom = 1.0f
+            });
+
         // Draw background
-        DrawTextureEx(m_background_tex, { 0,0 }, 0.0f, m_screen_size.x / m_background_tex.width, WHITE);
+        DrawTextureEx(
+            m_background_tex,
+            { 0,0 },
+            0.0f,
+            m_screen_size.x / m_background_tex.width, WHITE);
 
         // Draw player
         m_player.draw();
@@ -478,43 +516,14 @@ namespace Orbitron
         for (auto& e : m_enemy_straight) e.draw();
         for (auto& e : m_enemy_zigzag) e.draw();
 
+		EndMode2D();
+
 		// Draw Text HUD
         DrawText(TextFormat("Score: %d", m_score), 20, 20, 20, WHITE);
         DrawText(TextFormat("Lives: %d", m_lives), 20, 45, 20, GREEN);
         DrawText(TextFormat("Score to Win: %d", SCORE_TO_WIN), 20, 70, 20, BLUE);
 
-		// Draw Player Hit Screen
-        if (m_state == GameState::PlayerHit)
-        {
-            BeginDrawing();
-            ClearBackground(BLACK);
 
-            DrawText("YOU WERE HIT!", 460, 300, 40, RED);
-            DrawText("PRESS 'F' TO RESTART THE GAME", 520, 360, 24, BLUE);
-
-            EndDrawing();
-            return;
-        }
-
-
-
-        // Draw Game Over Screen
-        if (m_state == GameState::GameOver)
-        {
-            if (m_player_won)
-            {
-				DrawText("YOU WIN!", 520, 260, 40, GREEN);
-            }
-            else
-            {
-				DrawText("GAME OVER", 520, 260, 40, RED);
-            }
-            DrawText(TextFormat("Final Score: %d", m_score), 520, 310, 20, WHITE);
-            DrawText("R - Restart", 520, 350, 20, GREEN);
-            DrawText("ESC - Quit", 520, 380, 20, WHITE);
-        }
-
-		EndMode2D();
         EndDrawing();
     }
 }
